@@ -1,0 +1,68 @@
+import os
+
+from internal_new.processor import ANSWERSEGMENT, ATOM, STRING, tokenize_and_reduce
+from internal_new.tests.utils import assert_parsenode_tree, n
+
+directory = os.path.dirname(__file__)
+
+def from_file(filename, expected):
+    newpath = os.path.join(directory, "testfiles", filename)
+    text = open(newpath, encoding='utf8').read()
+    processed = tokenize_and_reduce(text)
+    assert_parsenode_tree(processed, expected)
+
+def test_bare_string():
+    text = "just some text\n with whitespace"
+    expected = n(ATOM,
+      n(STRING, textcontent=""),
+      n(STRING),
+      n(STRING, textcontent="")
+    )
+    processed = tokenize_and_reduce(text)
+    assert_parsenode_tree(processed, expected)
+
+def open_closing(filename):
+    from_file(filename,
+      n(ATOM,
+        n(STRING, textcontent=""),
+        n(STRING),
+        n(ANSWERSEGMENT, 
+          n(STRING, textcontent="Shortform")
+        ),
+        n(STRING),
+        n(ANSWERSEGMENT, 
+          n(STRING, textcontent="Longform")
+        ),
+        n(STRING),
+        n(ANSWERSEGMENT, 
+          n(STRING, textcontent="Mixed 1")
+        ),
+        n(STRING),
+        n(ANSWERSEGMENT, 
+          n(STRING, textcontent="Mixed 2")
+        ),
+        n(STRING),
+        n(ANSWERSEGMENT, 
+          n(STRING, textcontent="With spaces")
+        ),
+        n(STRING),
+        n(STRING, textcontent=""),
+      )
+    )
+
+def test_open_closing_php():
+    open_closing("open_closing.php")
+
+def test_open_closing_html():
+    open_closing("open_closing.html")
+
+def test_open_closing_mixed():
+    from_file("open_closing_mixed.php",
+    n(ATOM,
+      n(STRING, textcontent=""),
+      n(ANSWERSEGMENT, 
+        n(STRING, textcontent="Hi")
+      ),
+      n(STRING, textcontent=""),
+      )
+    )

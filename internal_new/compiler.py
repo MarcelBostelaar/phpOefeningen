@@ -1,12 +1,13 @@
 import html
 import os
 
-from processor import ANSWERSEGMENT, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
+from processor import ANSWERSEGMENT, ERROR, INVALID_ANSWER_SEGMENT_CONTENT, SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
 
 #Non-field text
 class TextItem:
-    def __init__(self, text):
+    def __init__(self, text, show):
         self.text = text
+        self.show = show
 
     def get_filled(self, dictionary):
         return self.text
@@ -17,10 +18,13 @@ class TextItem:
     def is_field(self):
         return False
 
+    def show_self(self):
+        return self.show
+
 #Fillable field
 class FieldItem(TextItem):
     def __init__(self, text, id):
-        super().__init__(text)
+        super().__init__(text, True)
         self.id = id
 
     def get_filled(self, dictionary):
@@ -35,12 +39,14 @@ class ParsedFile:
         self.items = items
 
     def get_solution(self):
+        """Gets the default full solution, including hidden code"""
         total = ""
         for i in self.items:
             total += i.get_solution()
         return total
 
     def get_filled(self, dictionary):
+        """Returns full code with fields filled with given dictionary as a data source, including hidden code"""
         total = ""
         for i in self.items:
             total += i.get_filled(dictionary)
@@ -53,7 +59,8 @@ class ParsedFile:
             if i.is_field():
                 total += field_maker(i.id, html.escape(i.text))
             else:
-                total += html.escape(i.get_solution())
+                if i.show_self():
+                    total += html.escape(i.get_solution())
         return total
 
 
@@ -75,6 +82,8 @@ def process_file(content, filename):
                 message = "Unmatched answer opening tag"
             if errortype == UNOPENEDANSWERSEGMENT:
                 message = "Unmatched answer closing tag"
+            if errortype == INVALID_ANSWER_SEGMENT_CONTENT:
+                message = "Invalid content for for an answer segment. Did you try to state transition inside an answer segment?"
             print_error(parsed, i, f"Error while compiling file: {filename}:\n" + message)
             did_find_error = True
 
@@ -83,14 +92,35 @@ def process_file(content, filename):
 
     processed = []
     id = 0
-    for item in parsed:
+    show = True
+    for item, index in zip(parsed, range(len(parsed))):
         id += 1
         if item[0] == STRING:
-            processed += [TextItem(item[1])]
+            processed += [TextItem(item[1], show)]
         elif item[0] == ANSWERSEGMENT:
+            if not show:
+                print_error(parsed, index, "Answer segment in a hidden code section. Answer segments cannot be hidden.")
+                did_find_error = True
+                continue
             processed += [FieldItem(item[2][1][1], id)]
+        elif item[0] == SHOWHIDETRANSITION_SHOW:
+            if show is True:
+                print_error(parsed, index, "Tried to set code to show when it was already in show mode")
+                did_find_error = True
+                continue
+            show = True
+        elif item[0] == SHOWHIDETRANSITION_HIDE:
+            if show is False:
+                print_error(parsed, index, "Tried to set code to hide when it was already in hide mode")
+                did_find_error = True
+                continue
+            show = False
         else:
             raise Exception("Unknown parsed item")
+
+    if did_find_error:
+        return None
+    
     return ParsedFile(processed)
 
 directory = os.path.dirname(__file__)
@@ -98,8 +128,12 @@ testfile1 = open(os.path.join(directory, 'testfiles/test1.php'), encoding='utf8'
 testfile2 = open(os.path.join(directory, 'testfiles/test2.php'), encoding='utf8').read()
 testfile3 = open(os.path.join(directory, 'testfiles/test3.php'), encoding='utf8').read()
 testfile4 = open(os.path.join(directory, 'testfiles/test4.php'), encoding='utf8').read()
-process_file(testfile1, "file 1")
+testfile5 = open(os.path.join(directory, 'testfiles/test5.php'), encoding='utf8').read()
+testfile6 = open(os.path.join(directory, 'testfiles/test6.php'), encoding='utf8').read()
+# process_file(testfile1, "file 1")
 # process_file(testfile2)
-process_file(testfile3, "file 3")
+# process_file(testfile3)
 # process_file(testfile4)
+# process_file(testfile5, "file 5")
+process_file(testfile6, "file 6")
     
