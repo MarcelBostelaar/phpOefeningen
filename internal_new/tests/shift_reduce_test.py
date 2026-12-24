@@ -102,3 +102,12 @@ def test_double_start_tag():
         ),
       )
     )
+
+def test_keywords_not_as_keywords():
+    from_file("keywords_not_as_keywords.php",
+      n(ATOM,
+        n(STRING, textcontent=""),
+        n(STRING),
+        n(STRING, textcontent=""),
+        )
+    )

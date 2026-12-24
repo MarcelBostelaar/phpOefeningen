@@ -1,6 +1,7 @@
 from functools import reduce
-import os
 import string
+
+from internal_new.helper import rule_elimination_helper
 
 
 #Token class constants
@@ -20,6 +21,7 @@ UNOPENEDANSWERSEGMENT = "UnopenedAnswerSegment"
 INVALID_ANSWER_SEGMENT_CONTENT = "InvalidAnswerSegementContent"
 ERROR = "Error"
 ATOM = "Atom"
+ATOMWASEGMENT = "Atom_With_Answersegment"
 SHOW_KEYWORD = "Show_keyword"
 HIDE_KEYWORD = "Hide_keyword"
 SHOWHIDETRANSITION_SHOW = "ShowHideTransition_show"
@@ -177,6 +179,7 @@ def shift_reduce(token_stream, *rules):
                 if len(token_stream) == 0 or token_stream[0][0] != lookahead:
                     continue #lookahead doesnt match
                 pass
+            rule_elimination_helper(ruleindex)
             did_match = True
             segment = processrule(segment)
             stack = head + segment
@@ -203,6 +206,7 @@ def flatten_atom_of_atoms(tokens):
             newlist.append(token)
         tokens = newlist
     return tokens
+
 
 def tokenize_and_reduce(content):
     token_list = [
@@ -236,8 +240,6 @@ def tokenize_and_reduce(content):
         (2, match_classlist(STRING, WHITESPACE), merge_into_first), #Merge whitespace into string
         (2, match_classlist(STRING, ANSWERSTART_KEYWORD), merge_into_first), #Answer start not in comment
         (2, match_classlist(STRING, ANSWERSTOP_KEYWORD), merge_into_first), #Answer stop not in comment
-        (2, match_classlist(ATOM, ANSWERSTART_KEYWORD), apply_tail(1, reclass(STRING))), #Answer start not in comment
-        (2, match_classlist(ATOM, ANSWERSTOP_KEYWORD), apply_tail(1, reclass(STRING))), #Answer stop not in comment
 
         #Answer open and close and hide/show
             #Whitespace/fixing
@@ -245,27 +247,25 @@ def tokenize_and_reduce(content):
         (2, match_classlist(COMMENTOPEN_HTML, WHITESPACE), merge_into_first), #Eat whitespace
         (2, match_classlist(ANSWERSTART_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
         (2, match_classlist(ANSWERSTOP_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
-        (2, match_classlist(SHOW_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
-        (2, match_classlist(HIDE_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
+        # (2, match_classlist(SHOW_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
+        # (2, match_classlist(HIDE_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
 
         (2, match_classlist(ANSWERSTART_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
         (2, match_classlist(ANSWERSTOP_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        (2, match_classlist(SHOW_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        (2, match_classlist(HIDE_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        (2, match_classlist(STRING, ANSWERSTART_KEYWORD), merge_into_first), #Wrongly tokenized string
-        (2, match_classlist(STRING, ANSWERSTOP_KEYWORD), merge_into_first), #Wrongly tokenized string
-        (2, match_classlist(STRING, SHOW_KEYWORD), merge_into_first), #Wrongly tokenized string
-        (2, match_classlist(STRING, HIDE_KEYWORD), merge_into_first), #Wrongly tokenized string
+        # (2, match_classlist(SHOW_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
+        # (2, match_classlist(HIDE_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
+        # (2, match_classlist(STRING, SHOW_KEYWORD), merge_into_first), #Wrongly tokenized string
+        # (2, match_classlist(STRING, HIDE_KEYWORD), merge_into_first), #Wrongly tokenized string
 
             #Openers and closers, only matches /*[whitespace+][keyword][whitespace+]*/
         (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTART_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTART)),
         (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTOP_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTOP)),
-        (3, match_classlist(COMMENTOPEN_PHP, SHOW_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        (3, match_classlist(COMMENTOPEN_PHP, HIDE_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
+        # (3, match_classlist(COMMENTOPEN_PHP, SHOW_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
+        # (3, match_classlist(COMMENTOPEN_PHP, HIDE_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
         (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTART_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTART)),
         (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTOP_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTOP)),
-        (3, match_classlist(COMMENTOPEN_HTML, SHOW_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        (3, match_classlist(COMMENTOPEN_HTML, HIDE_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
+        # (3, match_classlist(COMMENTOPEN_HTML, SHOW_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
+        # (3, match_classlist(COMMENTOPEN_HTML, HIDE_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
         (2, match_classlist(ANSWERSTART, WHITESPACE), apply_tail(1, reclass(STRING))),
         (2, match_classlist(ANSWERSTOP, WHITESPACE), apply_tail(1, reclass(STRING))),
 
@@ -277,15 +277,11 @@ def tokenize_and_reduce(content):
         (3, match_classlist(ANSWERSTART, STRING, ANSWERSTOP), composite_fun(slice_result(1, 2), wrap(ANSWERSEGMENT), wrap(ATOM))),
 
         #Error checking
-        (3, match_classlist(ANSWERSTART, ATOM, ANSWERSTOP), composite_fun(wrap(INVALID_ANSWER_SEGMENT_CONTENT), wrap(ERROR), wrap(ATOM))), #Answer segment contains something other than just code (such as a state transition or another answer segment)
         (2, match_classlist(ANSWERSTART, ATOM), composite_fun(slice_result(1, 2), reclass(UNCLOSEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)), EOF), #dangling opening tag
-        (3, match_classlist(SOF, ATOM, ANSWERSTOP), apply_tail(2, composite_fun(wrap(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start
-        (2, match_classlist(Not(ANSWERSTART), STRING), apply_tail(1, wrap(ATOM)), ANSWERSTOP), #Unprocessed string before answer stop
         (2, match_classlist(ANSWERSTOP, ATOM), apply_head(1, composite_fun(reclass(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start
         
 
         #Finishing up
-        (2, match_classlist(STRING, ATOM), apply_head(1, wrap(ATOM))), #End of string, beginning of new valid atom
         (2, match_classlist(ATOM, ATOM), append_atom_of_atoms), #Two subsequent atoms
     ]
 

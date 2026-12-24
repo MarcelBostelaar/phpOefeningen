@@ -12,5 +12,5 @@ some php here!
 
 /*start*/Mixed 2/*e*/
 
-/* start */With spaces/* e*/
+/* start */With spaces/* e */
 More code
