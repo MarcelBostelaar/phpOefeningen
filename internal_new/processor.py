@@ -278,7 +278,7 @@ def tokenize_and_reduce(content):
 
         #Error checking
         (3, match_classlist(ANSWERSTART, ATOM, ANSWERSTOP), composite_fun(wrap(INVALID_ANSWER_SEGMENT_CONTENT), wrap(ERROR), wrap(ATOM))), #Answer segment contains something other than just code (such as a state transition or another answer segment)
-        (2, match_classlist(ANSWERSTART, ATOM), apply_head(2, composite_fun(wrap(UNCLOSEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM))), EOF), #dangling opening tag
+        (2, match_classlist(ANSWERSTART, ATOM), composite_fun(slice_result(1, 2), reclass(UNCLOSEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)), EOF), #dangling opening tag
         (3, match_classlist(SOF, ATOM, ANSWERSTOP), apply_tail(2, composite_fun(wrap(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start
         (2, match_classlist(Not(ANSWERSTART), STRING), apply_tail(1, wrap(ATOM)), ANSWERSTOP), #Unprocessed string before answer stop
         (2, match_classlist(ANSWERSTOP, ATOM), apply_head(1, composite_fun(reclass(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start

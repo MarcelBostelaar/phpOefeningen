@@ -1,6 +1,6 @@
 import os
 
-from internal_new.processor import ANSWERSEGMENT, ATOM, STRING, tokenize_and_reduce
+from internal_new.processor import ANSWERSEGMENT, ATOM, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
 from internal_new.tests.utils import assert_parsenode_tree, n
 
 directory = os.path.dirname(__file__)
@@ -64,5 +64,32 @@ def test_open_closing_mixed():
         n(STRING, textcontent="Hi")
       ),
       n(STRING, textcontent=""),
+      )
+    )
+
+def test_dangling_end_tag():
+    from_file("dangling_end_tag.php",
+    n(ATOM,
+      n(STRING, textcontent=""),
+      n(STRING),
+      n(ERROR,
+        n(UNOPENEDANSWERSEGMENT)
+        ),
+      n(STRING),
+      n(STRING, textcontent=""),
+      )
+    )
+
+def test_dangling_start_tag():
+    from_file("dangling_start_tag.php",
+    n(ATOM,
+      n(STRING, textcontent=""),
+      n(STRING),
+      n(ERROR,
+        n(UNCLOSEDANSWERSEGMENT,
+          n(STRING),
+          n(STRING, textcontent=""),
+          )
+        ),
       )
     )
