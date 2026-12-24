@@ -4,5 +4,3 @@ double start
 middle
 /*e*/
 end
-/*e*/
-extra end tag

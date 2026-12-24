@@ -1,15 +1,7 @@
 import os
 
 from internal_new.processor import ANSWERSEGMENT, ATOM, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
-from internal_new.tests.utils import assert_parsenode_tree, n
-
-directory = os.path.dirname(__file__)
-
-def from_file(filename, expected):
-    newpath = os.path.join(directory, "testfiles", filename)
-    text = open(newpath, encoding='utf8').read()
-    processed = tokenize_and_reduce(text)
-    assert_parsenode_tree(processed, expected)
+from internal_new.tests.utils import assert_parsenode_tree, from_file, n
 
 def test_bare_string():
     text = "just some text\n with whitespace"
@@ -89,6 +81,23 @@ def test_dangling_start_tag():
         n(UNCLOSEDANSWERSEGMENT,
           n(STRING),
           n(STRING, textcontent=""),
+          )
+        ),
+      )
+    )
+
+def test_double_start_tag():
+    from_file("double_start_tag.php",
+    n(ATOM,
+      n(STRING, textcontent=""),
+      n(ERROR,
+        n(UNCLOSEDANSWERSEGMENT,
+          n(STRING),
+          n(ANSWERSEGMENT,
+            n(STRING)
+            ),
+          n(STRING),
+          n(STRING, textcontent="")
           )
         ),
       )
