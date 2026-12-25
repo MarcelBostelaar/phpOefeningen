@@ -18,7 +18,6 @@ ANSWERSTOP = "AnswerStop"
 ANSWERSEGMENT = "AnswerSegment"
 UNCLOSEDANSWERSEGMENT = "UncloseAnswerSegment"
 UNOPENEDANSWERSEGMENT = "UnopenedAnswerSegment"
-INVALID_ANSWER_SEGMENT_CONTENT = "InvalidAnswerSegementContent"
 ERROR = "Error"
 ATOM = "Atom"
 SHOW_KEYWORD = "Show_keyword"
@@ -216,7 +215,7 @@ def flatten_atom_of_atoms(tokens):
     return tokens
 
 
-def tokenize_and_reduce(content):
+def tokenize_and_reduce(content, custom_start_symbols=list(), custom_end_symbols=list()):
     token_list = [
         (SOF, "", []),
         (ATOM, "", [(STRING, "", [])]), #Empty string at start of file is a valid atom.
@@ -224,8 +223,12 @@ def tokenize_and_reduce(content):
         (ATOM, "", [(STRING, "", [])]), #Empty string at end of file is a valid atom.
         (EOF, "", [])
         ]
+    custom_symbols_rules = [tokenize_string_token_rule(x, ANSWERSTART) for x in custom_start_symbols]\
+    + [tokenize_string_token_rule(x, ANSWERSTOP) for x in custom_end_symbols]
+    
     token_list = apply_tokenizing_rules(
         token_list,
+        *custom_symbols_rules,
         tokenize_string_token_rule("/*", COMMENTOPEN_PHP),
         tokenize_string_token_rule("*/", COMMENTCLOSE_PHP),
         tokenize_string_token_rule("<!--", COMMENTOPEN_HTML),
@@ -258,13 +261,6 @@ def tokenize_and_reduce(content):
         (2, match_classlist(COMMENTOPEN_HTML, WHITESPACE), merge_into_first), #Eat whitespace
         (2, match_classlist(WHITESPACE, COMMENTCLOSE_PHP), merge_and_reclass(COMMENTCLOSE_PHP)), #Eat whitespace
         (2, match_classlist(WHITESPACE, COMMENTCLOSE_HTML), merge_and_reclass(COMMENTCLOSE_HTML)), #Eat whitespace
-        # (2, match_classlist(SHOW_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
-        # (2, match_classlist(HIDE_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
-
-        # (2, match_classlist(SHOW_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        # (2, match_classlist(HIDE_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        # (2, match_classlist(STRING, SHOW_KEYWORD), merge_into_first), #Wrongly tokenized string
-        # (2, match_classlist(STRING, HIDE_KEYWORD), merge_into_first), #Wrongly tokenized string
 
             #Openers and closers, only matches /*[whitespace+][keyword][whitespace+]*/
         (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTART_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTART)),

@@ -1,7 +1,7 @@
 
 import os
 
-from internal_new.processor import tokenize_and_reduce
+from internal_new.parser_reducer import tokenize_and_reduce
 
 
 def n(classname, *childclasses, textcontent=None, nochildcheck=False):

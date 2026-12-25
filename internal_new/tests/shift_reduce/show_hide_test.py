@@ -1,6 +1,6 @@
 
 
-from internal_new.processor import ATOM, SHOWHIDETRANSITION_HIDE, SHOWHIDETRANSITION_SHOW, STRING, tokenize_and_reduce
+from internal_new.parser_reducer import ATOM, SHOWHIDETRANSITION_HIDE, SHOWHIDETRANSITION_SHOW, STRING, tokenize_and_reduce
 from internal_new.tests.shift_reduce.utils import assert_parsenode_tree, from_file_show_hide, n
 
 
