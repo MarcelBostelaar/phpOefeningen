@@ -21,7 +21,6 @@ UNOPENEDANSWERSEGMENT = "UnopenedAnswerSegment"
 INVALID_ANSWER_SEGMENT_CONTENT = "InvalidAnswerSegementContent"
 ERROR = "Error"
 ATOM = "Atom"
-ATOMWASEGMENT = "Atom_With_Answersegment"
 SHOW_KEYWORD = "Show_keyword"
 HIDE_KEYWORD = "Hide_keyword"
 SHOWHIDETRANSITION_SHOW = "ShowHideTransition_show"
@@ -40,6 +39,15 @@ def composite_fun(*funcs):
     def compose(f, g):
         return lambda x: g(f(x))
     return reduce(compose, funcs, lambda x: x)
+
+def process_one(index, fun):
+    def internal(tokenstream):
+        inside = [tokenstream[index]]
+        inside = fun(inside)
+        if len(inside) != 1:
+            raise Exception("Processor took one item and returned 0 or more than 1")
+        return tokenstream[:index] + inside + tokenstream[index + 1:]
+    return internal
 
 def flatten(listoflists):
     return [item for sublist in listoflists for item in sublist]
@@ -277,8 +285,9 @@ def tokenize_and_reduce(content):
         (3, match_classlist(ANSWERSTART, STRING, ANSWERSTOP), composite_fun(slice_result(1, 2), wrap(ANSWERSEGMENT), wrap(ATOM))),
 
         #Error checking
-        (2, match_classlist(ANSWERSTART, ATOM), composite_fun(slice_result(1, 2), reclass(UNCLOSEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)), EOF), #dangling opening tag
-        (2, match_classlist(ANSWERSTOP, ATOM), apply_head(1, composite_fun(reclass(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start
+        (2, match_classlist(ANSWERSTART, ATOM), process_one(0, composite_fun(reclass(UNCLOSEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling opening tag
+        (2, match_classlist(ATOM, ANSWERSTOP), apply_tail(1, composite_fun(reclass(UNOPENEDANSWERSEGMENT), wrap(ERROR), wrap(ATOM)))), #dangling closing tag at the start
+        (3, match_classlist(Not(ANSWERSTART), STRING, ANSWERSTOP), process_one(1, wrap(ATOM))), #catch string before unmatched closing tag
         
 
         #Finishing up

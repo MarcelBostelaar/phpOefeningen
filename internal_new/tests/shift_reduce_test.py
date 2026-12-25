@@ -91,17 +91,32 @@ def test_double_start_tag():
     n(ATOM,
       n(STRING, textcontent=""),
       n(ERROR,
-        n(UNCLOSEDANSWERSEGMENT,
-          n(STRING),
-          n(ANSWERSEGMENT,
-            n(STRING)
-            ),
-          n(STRING),
-          n(STRING, textcontent="")
-          )
+        n(UNCLOSEDANSWERSEGMENT)
+      ),
+      n(STRING),
+      n(ANSWERSEGMENT,
+        n(STRING)
         ),
+      n(STRING),
+      n(STRING, textcontent="")
       )
     )
+
+def test_double_close_tag():
+    from_file("double_end_tag.php",
+      n(ATOM,
+        n(STRING, textcontent=""),
+        n(ANSWERSEGMENT,
+          n(STRING)
+          ),
+        n(STRING),
+        n(ERROR,
+          n(UNOPENEDANSWERSEGMENT)
+          ),
+        n(STRING),
+        n(STRING, textcontent=""),
+        )
+      )
 
 def test_keywords_not_as_keywords():
     from_file("keywords_not_as_keywords.php",
