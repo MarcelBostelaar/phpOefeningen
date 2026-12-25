@@ -1,7 +1,5 @@
-import os
-
 from internal_new.processor import ANSWERSEGMENT, ATOM, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
-from internal_new.tests.utils import assert_parsenode_tree, from_file, n
+from internal_new.tests.shift_reduce.utils import assert_parsenode_tree, from_file_start_end, n
 
 def test_bare_string():
     text = "just some text\n with whitespace"
@@ -14,7 +12,7 @@ def test_bare_string():
     assert_parsenode_tree(processed, expected)
 
 def open_closing(filename):
-    from_file(filename,
+    from_file_start_end(filename,
       n(ATOM,
         n(STRING, textcontent=""),
         n(STRING),
@@ -49,7 +47,7 @@ def test_open_closing_html():
     open_closing("open_closing.html")
 
 def test_open_closing_mixed():
-    from_file("open_closing_mixed.php",
+    from_file_start_end("open_closing_mixed.php",
     n(ATOM,
       n(STRING, textcontent=""),
       n(ANSWERSEGMENT, 
@@ -60,7 +58,7 @@ def test_open_closing_mixed():
     )
 
 def test_dangling_end_tag():
-    from_file("dangling_end_tag.php",
+    from_file_start_end("dangling_end_tag.php",
     n(ATOM,
       n(STRING, textcontent=""),
       n(STRING),
@@ -73,21 +71,20 @@ def test_dangling_end_tag():
     )
 
 def test_dangling_start_tag():
-    from_file("dangling_start_tag.php",
+    from_file_start_end("dangling_start_tag.php",
     n(ATOM,
       n(STRING, textcontent=""),
       n(STRING),
       n(ERROR,
-        n(UNCLOSEDANSWERSEGMENT,
-          n(STRING),
-          n(STRING, textcontent=""),
-          )
-        ),
+        n(UNCLOSEDANSWERSEGMENT)
+       ),
+      n(STRING),
+      n(STRING, textcontent=""),
       )
     )
 
 def test_double_start_tag():
-    from_file("double_start_tag.php",
+    from_file_start_end("double_start_tag.php",
     n(ATOM,
       n(STRING, textcontent=""),
       n(ERROR,
@@ -103,7 +100,7 @@ def test_double_start_tag():
     )
 
 def test_double_close_tag():
-    from_file("double_end_tag.php",
+    from_file_start_end("double_end_tag.php",
       n(ATOM,
         n(STRING, textcontent=""),
         n(ANSWERSEGMENT,
@@ -119,7 +116,7 @@ def test_double_close_tag():
       )
 
 def test_keywords_not_as_keywords():
-    from_file("keywords_not_as_keywords.php",
+    from_file_start_end("keywords_not_as_keywords.php",
       n(ATOM,
         n(STRING, textcontent=""),
         n(STRING),

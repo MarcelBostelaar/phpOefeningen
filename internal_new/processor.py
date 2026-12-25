@@ -245,21 +245,22 @@ def tokenize_and_reduce(content):
         #Cleaning up wrongly tokenized items
         (2, match_classlist(ATOM, WHITESPACE), apply_tail(1, reclass(STRING))), #whitespace after atom is valid string
         (2, match_classlist(STRING, STRING), merge_into_first), #Merge subsequent strings
-        (2, match_classlist(STRING, WHITESPACE), merge_into_first), #Merge whitespace into string
+        (2, match_classlist(STRING, WHITESPACE), process_one(1, reclass(STRING))), #Merge whitespace into string
+        (2, match_classlist(WHITESPACE, STRING), process_one(0, reclass(STRING))), #Merge whitespace into string
         (2, match_classlist(STRING, ANSWERSTART_KEYWORD), merge_into_first), #Answer start not in comment
         (2, match_classlist(STRING, ANSWERSTOP_KEYWORD), merge_into_first), #Answer stop not in comment
+        (2, match_classlist(ANSWERSTART_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
+        (2, match_classlist(ANSWERSTOP_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
 
         #Answer open and close and hide/show
             #Whitespace/fixing
         (2, match_classlist(COMMENTOPEN_PHP, WHITESPACE), merge_into_first), #Eat whitespace
         (2, match_classlist(COMMENTOPEN_HTML, WHITESPACE), merge_into_first), #Eat whitespace
-        (2, match_classlist(ANSWERSTART_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
-        (2, match_classlist(ANSWERSTOP_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
+        (2, match_classlist(WHITESPACE, COMMENTCLOSE_PHP), merge_and_reclass(COMMENTCLOSE_PHP)), #Eat whitespace
+        (2, match_classlist(WHITESPACE, COMMENTCLOSE_HTML), merge_and_reclass(COMMENTCLOSE_HTML)), #Eat whitespace
         # (2, match_classlist(SHOW_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
         # (2, match_classlist(HIDE_KEYWORD, WHITESPACE), merge_into_first), #Eat whitespace
 
-        (2, match_classlist(ANSWERSTART_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        (2, match_classlist(ANSWERSTOP_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
         # (2, match_classlist(SHOW_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
         # (2, match_classlist(HIDE_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
         # (2, match_classlist(STRING, SHOW_KEYWORD), merge_into_first), #Wrongly tokenized string
@@ -268,12 +269,12 @@ def tokenize_and_reduce(content):
             #Openers and closers, only matches /*[whitespace+][keyword][whitespace+]*/
         (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTART_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTART)),
         (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTOP_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTOP)),
-        # (3, match_classlist(COMMENTOPEN_PHP, SHOW_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        # (3, match_classlist(COMMENTOPEN_PHP, HIDE_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
         (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTART_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTART)),
         (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTOP_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTOP)),
-        # (3, match_classlist(COMMENTOPEN_HTML, SHOW_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        # (3, match_classlist(COMMENTOPEN_HTML, HIDE_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
+        (3, match_classlist(COMMENTOPEN_PHP, SHOW_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
+        (3, match_classlist(COMMENTOPEN_PHP, HIDE_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
+        (3, match_classlist(COMMENTOPEN_HTML, SHOW_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
+        (3, match_classlist(COMMENTOPEN_HTML, HIDE_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
         (2, match_classlist(ANSWERSTART, WHITESPACE), apply_tail(1, reclass(STRING))),
         (2, match_classlist(ANSWERSTOP, WHITESPACE), apply_tail(1, reclass(STRING))),
 
