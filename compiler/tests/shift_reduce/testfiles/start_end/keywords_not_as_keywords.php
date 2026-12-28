@@ -6,10 +6,12 @@
 /* i end */
 /* starting */
 /* ending */
+/* show me */
+/* hide me */
 
 /* Regular comment */
 <!-- Regular HTML comment -->
 <!-- start me -->
 <!-- end me -->
 
-start the end of me e s hdh
+start the end of me e s hdh show hide

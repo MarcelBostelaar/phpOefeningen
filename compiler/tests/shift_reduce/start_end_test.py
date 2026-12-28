@@ -1,5 +1,5 @@
-from internal_new.parser_reducer import ANSWERSEGMENT, ATOM, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
-from internal_new.tests.shift_reduce.utils import assert_parsenode_tree, from_file_start_end, n
+from compiler.parser_reducer import ANSWERSEGMENT, ATOM, ERROR, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
+from .utils import assert_parsenode_tree, from_file_start_end, n
 
 def test_bare_string():
     text = "just some text\n with whitespace"

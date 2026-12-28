@@ -1,6 +1,7 @@
 import html
+import json
 
-from internal_new.parser_reducer import ANSWERSEGMENT, ERROR, SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
+from compiler.parser_reducer import ANSWERSEGMENT, ERROR, SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
 
 #Non-field text
 class TextItem:
@@ -8,17 +9,15 @@ class TextItem:
         self.text = text
         self.show = show
 
-    def get_filled(self, dictionary):
-        return self.text
-
-    def get_solution(self):
-        return self.text
-
     def is_field(self):
         return False
 
-    def show_self(self):
-        return self.show
+    def to_json(self):
+        return {
+            "type" : "text",
+            "show" : self.show,
+            "text" : self.text
+        }
 
 #Fillable field
 class FieldItem(TextItem):
@@ -26,41 +25,32 @@ class FieldItem(TextItem):
         super().__init__(text, True)
         self.id = id
 
-    def get_filled(self, dictionary):
-        return dictionary[self.id]
-
     def is_field(self):
         return True
 
+    def to_json(self):
+        return {
+            "type" : "field",
+            "id" : self.id,
+            "text" : self.text
+        }
 
 class ParsedFile:
     def __init__(self, items):
         self.items = items
 
-    def get_solution(self):
-        """Gets the default full solution, including hidden code"""
-        total = ""
-        for i in self.items:
-            total += i.get_solution()
-        return total
+    def is_all_plaintext(self):
+        for item in self.items:
+            if item.is_field():
+                return False
+            if item.show == False:
+                return False
+        return True
 
-    def get_filled(self, dictionary):
-        """Returns full code with fields filled with given dictionary as a data source, including hidden code"""
-        total = ""
-        for i in self.items:
-            total += i.get_filled(dictionary)
-        return total
-    
-    def make_fillable_html(self, field_maker):
-        """Field maker is a function that takes an id and escaped html and returns html code for a fillable field as a string"""
-        total = ""
-        for i in self.items:
-            if i.is_field():
-                total += field_maker(i.id, html.escape(i.text))
-            else:
-                if i.show_self():
-                    total += html.escape(i.get_solution())
-        return total
+    def to_json(self):
+        return json.dumps(
+            [x.to_json() for x in self.items], indent=2
+        )
 
 
 def process_parsed(parsed, filename, error_printer: callable):
@@ -95,7 +85,7 @@ def process_parsed(parsed, filename, error_printer: callable):
                 error_printer(parsed, index, "Answer segment in a hidden code section. Answer segments cannot be hidden.")
                 did_find_error = True
                 continue
-            processed += [FieldItem(item[2][1][1], id)]
+            processed += [FieldItem(item[2][0][1], id)]
         elif item[0] == SHOWHIDETRANSITION_SHOW:
             if show is True:
                 error_printer(parsed, index, "Tried to set code to show when it was already in show mode")

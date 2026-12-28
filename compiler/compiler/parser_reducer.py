@@ -1,7 +1,7 @@
 from functools import reduce
 import string
 
-from internal_new.helper import rule_elimination_helper
+from compiler.helper import rule_elimination_helper
 
 
 #Token class constants
@@ -27,10 +27,37 @@ SHOWHIDETRANSITION_HIDE = "ShowHideTransition_hide"
 SOF = "SOF"
 EOF = "EOF"
 
-class Not:
-    def __init__(self, classname):
+class Matcher:
+    def match(self, classname: str):
+        raise NotImplementedError()
+
+class SimpleMatcher(Matcher):
+    def __init__(self, classname: str):
         self.classname = classname
 
+    def match(self, classname: str):
+        return self.classname == classname
+
+class Not(Matcher):
+    def __init__(self, matcher: str|Matcher):
+        if isinstance(matcher, Matcher):
+            self.matcher = matcher
+        else:
+            self.matcher = SimpleMatcher(matcher)
+
+    def match(self, classname: string):
+        return not self.matcher.match(classname)
+
+class Or(Matcher):
+    def __init__(self, options: list[Matcher|str]):
+        self.options = [x if isinstance(x, Matcher) else SimpleMatcher(x) for x in options]
+
+    def match(self, classname):
+        for i in self.options:
+            if i.match(classname):
+                return True
+        return False
+    
 #Token composition: tuple(token_class, text_content)
 
 # function to compose two functions
@@ -116,19 +143,15 @@ def merge_and_reclass(new_class):
     return composite_fun(merge_into_first, reclass(new_class))
 
 def match_classlist(*classes):
+    #Fix string classnames
+    classes = [x if isinstance(x, Matcher) else SimpleMatcher(x) for x in classes]
+
     def internal_match_classlist(tokenlist):
         if len(classes) != len(tokenlist):
             return False
         for (a, b) in zip(classes, tokenlist):
-            if isinstance(a, str):
-                if a != b[0]: #Doesnt match class
-                    return False
-                continue
-            if isinstance(a, Not):
-                if a.classname == b[0]: #Matches class, thus false
-                    return False
-                continue
-            raise Exception("Unknown type of value in class check")
+            if not a.match(b[0]):
+                return False
         return True
     return internal_match_classlist
 

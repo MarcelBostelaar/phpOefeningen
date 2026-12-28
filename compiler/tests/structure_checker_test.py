@@ -1,6 +1,6 @@
 
-from internal_new.structure_checker import process_parsed
-from internal_new.parser_reducer import ANSWERSEGMENT, ERROR, SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
+from compiler.structure_checker import process_parsed
+from compiler.parser_reducer import ANSWERSEGMENT, ERROR, SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE, STRING, UNCLOSEDANSWERSEGMENT, UNOPENEDANSWERSEGMENT, tokenize_and_reduce
 
 
 class ErrorPrinterMock:
