@@ -1,0 +1,9 @@
+RewriteEngine On
+
+# Leave requests for any "temp" path segment untouched.
+RewriteCond %{REQUEST_URI} /(?:[^/]*/)*temp(?:/|$) [NC]
+RewriteRule ^ - [L]
+
+# Send all other requests to the front controller.
+RewriteCond %{REQUEST_URI} !/index\.php$ [NC]
+RewriteRule ^ index.php [L]
