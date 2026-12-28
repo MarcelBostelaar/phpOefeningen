@@ -2,6 +2,7 @@ from functools import reduce
 import string
 
 from compiler.helper import rule_elimination_helper
+from compiler.matchers import Matcher, Not, Or, SimpleMatcher
 
 
 #Token class constants
@@ -27,36 +28,8 @@ SHOWHIDETRANSITION_HIDE = "ShowHideTransition_hide"
 SOF = "SOF"
 EOF = "EOF"
 
-class Matcher:
-    def match(self, classname: str):
-        raise NotImplementedError()
+ALL_KEYWORDS = Or(ANSWERSTART_KEYWORD, ANSWERSTOP_KEYWORD, SHOW_KEYWORD, HIDE_KEYWORD)
 
-class SimpleMatcher(Matcher):
-    def __init__(self, classname: str):
-        self.classname = classname
-
-    def match(self, classname: str):
-        return self.classname == classname
-
-class Not(Matcher):
-    def __init__(self, matcher: str|Matcher):
-        if isinstance(matcher, Matcher):
-            self.matcher = matcher
-        else:
-            self.matcher = SimpleMatcher(matcher)
-
-    def match(self, classname: string):
-        return not self.matcher.match(classname)
-
-class Or(Matcher):
-    def __init__(self, options: list[Matcher|str]):
-        self.options = [x if isinstance(x, Matcher) else SimpleMatcher(x) for x in options]
-
-    def match(self, classname):
-        for i in self.options:
-            if i.match(classname):
-                return True
-        return False
     
 #Token composition: tuple(token_class, text_content)
 
@@ -174,6 +147,18 @@ def slice_result(start, end):
         return tokenstream[start:end]
     return internal
 
+#custom processor for simplification
+def process_keyword_in_comment(tokenlist):
+    merged_string = "".join([x[1] for x in tokenlist])
+    keyword = tokenlist[1][0]
+    mapping = {
+        ANSWERSTART_KEYWORD: ANSWERSTART,
+        ANSWERSTOP_KEYWORD: ANSWERSTOP,
+        SHOW_KEYWORD: SHOWHIDETRANSITION_SHOW,
+        HIDE_KEYWORD: SHOWHIDETRANSITION_HIDE,
+    }
+    return [(mapping[keyword], merged_string, [])]
+
 # Shift reduce core logic
 #Rule composition: tuple(n tokens to match int, doesmatch  λ tokenlist -> bool, process  λ tokenlist -> tokenlist)
 
@@ -273,10 +258,8 @@ def tokenize_and_reduce(content, custom_start_symbols=list(), custom_end_symbols
         (2, match_classlist(STRING, STRING), merge_into_first), #Merge subsequent strings
         (2, match_classlist(STRING, WHITESPACE), process_one(1, reclass(STRING))), #Merge whitespace into string
         (2, match_classlist(WHITESPACE, STRING), process_one(0, reclass(STRING))), #Merge whitespace into string
-        (2, match_classlist(STRING, ANSWERSTART_KEYWORD), merge_into_first), #Answer start not in comment
-        (2, match_classlist(STRING, ANSWERSTOP_KEYWORD), merge_into_first), #Answer stop not in comment
-        (2, match_classlist(ANSWERSTART_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
-        (2, match_classlist(ANSWERSTOP_KEYWORD, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
+        (2, match_classlist(STRING, ALL_KEYWORDS), merge_into_first), #Keyword not in comment
+        (2, match_classlist(ALL_KEYWORDS, STRING), merge_and_reclass(STRING)), #comment starts with keyword but is followed by other string, treat as regular string
 
         #Answer open and close and hide/show
             #Whitespace/fixing
@@ -286,19 +269,15 @@ def tokenize_and_reduce(content, custom_start_symbols=list(), custom_end_symbols
         (2, match_classlist(WHITESPACE, COMMENTCLOSE_HTML), merge_and_reclass(COMMENTCLOSE_HTML)), #Eat whitespace
 
             #Openers and closers, only matches /*[whitespace+][keyword][whitespace+]*/
-        (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTART_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTART)),
-        (3, match_classlist(COMMENTOPEN_PHP, ANSWERSTOP_KEYWORD, COMMENTCLOSE_PHP), merge_and_reclass(ANSWERSTOP)),
-        (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTART_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTART)),
-        (3, match_classlist(COMMENTOPEN_HTML, ANSWERSTOP_KEYWORD, COMMENTCLOSE_HTML), merge_and_reclass(ANSWERSTOP)),
-        (3, match_classlist(COMMENTOPEN_PHP, SHOW_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        (3, match_classlist(COMMENTOPEN_PHP, HIDE_KEYWORD, COMMENTCLOSE_PHP), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
-        (3, match_classlist(COMMENTOPEN_HTML, SHOW_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_SHOW), wrap(ATOM))),
-        (3, match_classlist(COMMENTOPEN_HTML, HIDE_KEYWORD, COMMENTCLOSE_HTML), composite_fun(wrap(SHOWHIDETRANSITION_HIDE), wrap(ATOM))),
+        (3, match_classlist(COMMENTOPEN_PHP, ALL_KEYWORDS, COMMENTCLOSE_PHP), process_keyword_in_comment),
+        (3, match_classlist(COMMENTOPEN_HTML, ALL_KEYWORDS, COMMENTCLOSE_HTML), process_keyword_in_comment),
+        (3, match_classlist(COMMENTOPEN_PHP, STRING, COMMENTCLOSE_PHP), merge_and_reclass(STRING)), #Regular comment
+        (3, match_classlist(COMMENTOPEN_HTML, STRING, COMMENTCLOSE_HTML), merge_and_reclass(STRING)), #Regular comment
+        
+        (1, match_classlist(Or(SHOWHIDETRANSITION_SHOW, SHOWHIDETRANSITION_HIDE)), wrap(ATOM)),
         (2, match_classlist(ANSWERSTART, WHITESPACE), apply_tail(1, reclass(STRING))),
         (2, match_classlist(ANSWERSTOP, WHITESPACE), apply_tail(1, reclass(STRING))),
 
-        (3, match_classlist(COMMENTOPEN_PHP, STRING, COMMENTCLOSE_PHP), merge_and_reclass(STRING)), #Regular comment
-        (3, match_classlist(COMMENTOPEN_HTML, STRING, COMMENTCLOSE_HTML), merge_and_reclass(STRING)), #Regular comment
         (2, match_classlist(STRING, ATOM), apply_head(1, wrap(ATOM))), #String before atom
 
         #Valid answer segment 
