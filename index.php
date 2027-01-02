@@ -13,3 +13,7 @@ if (
     require __DIR__ . '/file_executor/index.php';
     exit;
 }
+
+global $excercise_url;
+$excercise_url = "/file_executor/test.php";
+require __DIR__ . '/excercise.php';
