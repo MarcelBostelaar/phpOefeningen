@@ -1,0 +1,37 @@
+[
+  {
+    "type": "text",
+    "show": true,
+    "text": ""
+  },
+  {
+    "type": "text",
+    "show": true,
+    "text": "Some code\n"
+  },
+  {
+    "type": "field",
+    "id": 3,
+    "text": " My answer field "
+  },
+  {
+    "type": "text",
+    "show": true,
+    "text": "\nMore code\n"
+  },
+  {
+    "type": "text",
+    "show": false,
+    "text": "\nhidden\n"
+  },
+  {
+    "type": "text",
+    "show": true,
+    "text": "\nshown"
+  },
+  {
+    "type": "text",
+    "show": true,
+    "text": ""
+  }
+]

@@ -1,7 +1,0 @@
-{
-    "python.testing.pytestArgs": [
-        "internal_new"
-    ],
-    "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true
-}

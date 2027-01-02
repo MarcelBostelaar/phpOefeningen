@@ -2,8 +2,10 @@
 require "structure.php";
 //This file handles requests for either the original solution or the result of a filled in answer
 
-$solutionsfolder = "temp/examples";
-$studentfolder = "temp/student";
+$basefolder = "temp";
+$solutionsfolder = $basefolder . "/examples";
+$studentfolder = $basefolder . "/student";
+$excercisesfolder = "excercises_build";
 
 function copy_directory($source, $destination)
 {
@@ -27,6 +29,32 @@ function copy_directory($source, $destination)
             copy($sourcePath, $destinationPath);
         }
     }
+}
+
+function setup(){
+    global $basefolder;
+    global $solutionsfolder;
+    global $studentfolder;
+    global $excercisesfolder;
+    //remove basefolder if it exists
+    if (is_dir($basefolder)) {
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($basefolder, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isDir()) {
+                rmdir($file->getPathname());
+            } else {
+                unlink($file->getPathname());
+            }
+        }
+
+        rmdir($basefolder);
+    }
+    copy_directory($excercisesfolder, $solutionsfolder);
+    copy_directory($excercisesfolder, $studentfolder);
 }
 
 function remove_prefix($path, $prefix)
@@ -79,68 +107,38 @@ function normalize_route($route)
     return implode('/', $safe);
 }
 
-function split_route($route)
-{
-    $route = normalize_route($route);
-    $segments = $route === '' ? [] : explode('/', $route);
-    $solutionArg = [];
-
-    if (!empty($segments)) {
-        $first = strtolower($segments[0]);
-        if (in_array($first, ['solution', 'solutions', 'example', 'examples'], true)) {
-            $solutionArg = array_shift($segments);
-        } elseif (count($segments) > 1) {
-            $last = strtolower(end($segments));
-            if (in_array($last, ['solution', 'solutions', 'example', 'examples'], true)) {
-                $solutionArg = array_pop($segments);
-            }
-        }
-    }
-
-    if (!empty($segments) && strtolower($segments[0]) === 'student') {
-        array_shift($segments);
-    }
-
-    return [
-        'url' => implode('/', $segments),
-        'solution' => $solutionArg
-    ];
-}
-
 function redirect_to($path, $status)
 {
-    $path = ltrim(str_replace(DIRECTORY_SEPARATOR, '/', $path), '/');
-    $scriptName = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', $_SERVER['SCRIPT_NAME']) : '/';
-    $projectBase = rtrim(dirname($scriptName), '/');
-    if ($projectBase === '.' || $projectBase === '/') {
-        $projectBase = '';
-    }
-    $path = ($projectBase === '' ? '/' : $projectBase . '/') . $path;
-    if (PHP_SAPI !== 'cli') {
-        header('Location: ' . $path, true, $status);
-    }
-    exit;
+    $path = str_replace(DIRECTORY_SEPARATOR, '/', $path);
+    header('Location: ' . $path, true, $status);
+    exit();
 }
 
 // Check if "temp/examples" and "temp/student" exist; if not, copy "excercises_build" to them.
-copy_directory("excercises_build", $solutionsfolder);
-copy_directory("excercises_build", $studentfolder);
+if(!is_dir($basefolder)) {
+    setup();
+}
 
-$route = split_route(request_path());
-$url_base = normalize_route($route['url']);
-$solution_arg = $route['solution'];
+$url = normalize_route(request_path());
 
-if ($url_base === '') {
-    http_response_code(404);
+if ($url === '') {
+    echo "No file specified.";
+    exit;
+}
+
+if ($url === 'setup') {
+    setup();
+    echo "Setup completed.";
     exit;
 }
 
 // Solution path
-if ($solution_arg) {
-    $solutionPath = $solutionsfolder . DIRECTORY_SEPARATOR . $url_base;
+if (str_starts_with($url, 'solution/')) {
+    $url = substr($url, strlen('solution/'));
+    $solutionPath = $solutionsfolder . DIRECTORY_SEPARATOR . $url;
     if (is_file($solutionPath)) {
         //Static file, permanent redirect
-        redirect_to($solutionPath, 308);
+        redirect_to("../" . $solutionPath, 308);
     }
 
     $jsonPath = $solutionPath . '.json';
@@ -153,17 +151,17 @@ if ($solution_arg) {
     $directory = dirname($solutionPath);
     file_put_contents($solutionPath, $parsedFile->original_string());
     //Temporary redirect 303
-    redirect_to($solutionPath, 303);
+    redirect_to("../" . $solutionPath, 303);
     exit();
 }
 
 
 
 //Student filled path
-$studentPath = $studentfolder . DIRECTORY_SEPARATOR . $url_base;
+$studentPath = $studentfolder . DIRECTORY_SEPARATOR . $url;
 if (is_file($studentPath)) {
     //Static file, permanent redirect
-    redirect_to($studentPath, 308);
+    redirect_to( $studentPath, 308);
 }
 
 $jsonPath = $studentPath . '.json';
