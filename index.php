@@ -132,13 +132,19 @@ if ($url === 'setup') {
     exit;
 }
 
+$attempt = $_SERVER['REQUEST_METHOD'] === 'POST';
+$solution = $_SERVER['REQUEST_METHOD'] === 'GET';
+if (!$attempt && !$solution) {
+    http_response_code(405);
+    exit;
+}
+
 // Solution path
-if (str_starts_with($url, 'solution/')) {
-    $url = substr($url, strlen('solution/'));
+if ($solution) {
     $solutionPath = $solutionsfolder . DIRECTORY_SEPARATOR . $url;
     if (is_file($solutionPath)) {
         //Static file, permanent redirect
-        redirect_to("../" . $solutionPath, 308);
+        redirect_to($solutionPath, 308);
     }
 
     $jsonPath = $solutionPath . '.json';
@@ -151,13 +157,13 @@ if (str_starts_with($url, 'solution/')) {
     $directory = dirname($solutionPath);
     file_put_contents($solutionPath, $parsedFile->original_string());
     //Temporary redirect 303
-    redirect_to("../" . $solutionPath, 303);
+    redirect_to($solutionPath, 303);
     exit();
 }
 
 
 
-//Student filled path
+//Attempt path
 $studentPath = $studentfolder . DIRECTORY_SEPARATOR . $url;
 if (is_file($studentPath)) {
     //Static file, permanent redirect

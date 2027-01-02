@@ -1,3 +1,4 @@
 .idea/*
 /internal_new/__pycache__/*
 **/__pycache__/**
+/temp/*
